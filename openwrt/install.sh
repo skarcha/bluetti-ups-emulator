@@ -90,5 +90,6 @@ keep "$INIT"
 [ "$1" = "--dnat" ] && dnat_rule "$2" "$3"
 
 "$INIT" enable
-"$INIT" restart
+"$INIT" stop 2>/dev/null || true
+"$INIT" start
 echo "Done. Logs: logread -f -e bluetti   Status page: http://<router>:8080/"
