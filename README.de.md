@@ -38,7 +38,7 @@ Bluetti ──MQTT:18760──► bluetti-ups ──unverändert──► Bluett
 
 ## Einrichtung
 
-### 1. Starten: Home-Assistant-Add-on oder Docker
+### 1. Starten: Home-Assistant-Add-on, Docker oder OpenWrt
 
 **Home Assistant OS / Supervised:**
 
@@ -57,6 +57,21 @@ docker compose up -d --build
 ```
 
 Der Host sollte eine **feste IP** haben und, genau wie Router, Switch und Access-Point, selbst an einer USV hängen.
+
+**OpenWrt-Router** (kein Docker-Host nötig – der Router hängt ohnehin an der USV):
+
+```bash
+scp -O -r bluetti-ups-emulator root@<router>:/root/
+ssh root@<router>
+sh /root/bluetti-ups-emulator/openwrt/install.sh                         # oder statt DNS-Umleitung:
+sh /root/bluetti-ups-emulator/openwrt/install.sh --dnat <zone> <geräte-ip>
+vi /etc/bluetti-ups/config.yaml && /etc/init.d/bluetti-ups restart
+```
+
+Das Skript installiert `python3` und `python3-yaml` (apk oder opkg), den Code nach `/usr/lib/bluetti-ups`, die
+Konfiguration nach `/etc/bluetti-ups/config.yaml` (State-Datei in `/tmp`) und den procd-Dienst `bluetti-ups`
+(Logs: `logread -e bluetti`). `--dnat` leitet TCP-Port `18760` des Geräts per Firewall auf den Router um – dann
+ist keine DNS-Umleitung nötig. `--uninstall` entfernt alles wieder (außer der Konfiguration).
 
 ### 2. DNS-Umleitung im Router
 

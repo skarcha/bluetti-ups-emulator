@@ -55,7 +55,7 @@ Highlights:
 
 ## Setup
 
-### 1. Run it – Home Assistant add-on or Docker
+### 1. Run it – Home Assistant add-on, Docker or OpenWrt
 
 **Home Assistant OS / Supervised:**
 
@@ -81,6 +81,22 @@ by a UPS. Host networking (as in `docker-compose.yml`) keeps the real source IPs
 > Port conflicts: on Unraid, port 8080 is often taken and Unraid's own apcupsd binds 3551 as NIS server once
 > enabled. Use e.g. `http.listen: 0.0.0.0:8099` and apcupsd ports 3561/3562.
 
+**OpenWrt router** (no Docker host needed – the router is on the UPS anyway):
+
+```bash
+# copy the repository to the router (dropbear has no sftp server, hence -O)
+scp -O -r bluetti-ups-emulator root@<router>:/root/
+ssh root@<router>
+sh /root/bluetti-ups-emulator/openwrt/install.sh                         # or, instead of a DNS override:
+sh /root/bluetti-ups-emulator/openwrt/install.sh --dnat <zone> <device-ip>
+vi /etc/bluetti-ups/config.yaml && /etc/init.d/bluetti-ups restart
+```
+
+The script installs `python3` and `python3-yaml` (apk or opkg), the code to `/usr/lib/bluetti-ups`, the config
+to `/etc/bluetti-ups/config.yaml` (state file in `/tmp`, no capture file) and a procd service `bluetti-ups`
+(logs: `logread -e bluetti`). Paths are added to `/etc/sysupgrade.conf`. `--uninstall` removes it again.
+Use the router's LAN IP as "Docker host" in the following steps.
+
 ### 2. DNS override
 
 Point these two names to the Docker host (local DNS record in UniFi, Pi-hole, AdGuard, Fritz!Box …):
@@ -97,6 +113,11 @@ Then make the device reconnect (toggle its Wi-Fi or kick it from the access poin
 
 > Some devices occasionally query `114.114.114.114` directly. If one keeps going straight to the cloud,
 > redirect (DNAT) or block outgoing DNS from the BLUETTI IPs.
+
+**Alternative without DNS – port redirect:** if the emulator runs on the router (or the router can DNAT to the
+Docker host), redirect TCP port `18760` from the BLUETTI IPs instead of touching DNS. This also catches devices
+with a hard-coded DNS server, and the source IP is preserved. On OpenWrt `openwrt/install.sh --dnat` creates
+the rule; the emulator's own upstream connection is not affected because it comes from the router itself.
 
 ### 3. Configure your NAS
 
